@@ -1,0 +1,26 @@
+name: montage
+on:
+  repository_dispatch:
+    types: [montage]
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install edge-tts requests
+      - name: Montage
+        env:
+          CLIPS: ${{ toJson(github.event.client_payload.clips) }}
+          TEXT: ${{ github.event.client_payload.text }}
+          VOICE: ${{ github.event.client_payload.voice }}
+        run: python make.py
+      - name: Publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB: ${{ github.event.client_payload.job }}
+        run: gh release create "job-$JOB" out.mp4 --title "job-$JOB" --notes "montage $JOB"
